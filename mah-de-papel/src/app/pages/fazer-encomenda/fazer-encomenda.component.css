@@ -1,0 +1,80 @@
+:host { display: block; }
+
+/* ---- Introdução com ilustração ---- */
+.order-intro { min-height: calc(8cm + 84px); padding-right: calc(10cm + 34px); }
+#order-intro-image {
+  position: absolute; right: 34px; top: 50%; transform: translateY(-50%);
+  display: block; width: 8cm; height: 8cm; object-fit: contain;
+}
+@media (max-width: 900px) {
+  .order-intro { min-height: 0; padding-right: 34px; }
+  #order-intro-image { position: static; transform: none; width: 8cm; max-width: 100%; height: auto; max-height: 8cm; margin: 2cm 0 0 auto; }
+}
+@media (max-width: 767px) {
+  .order-intro { padding-right: 22px; }
+}
+
+/* ---- Layout do formulário ---- */
+.form-layout { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); padding-bottom: 85px; }
+.step-sidebar { background: #EEC3F8; padding: 23px; align-self: start; }
+.step-sidebar h3 { font-size: 20px; margin-bottom: 23px; }
+.step-item { display: flex; gap: 12px; align-items: center; font-weight: 700; font-size: 13px; padding: 12px 0; }
+.step-num {
+  width: 29px; height: 29px; border-radius: 50%; background: #FEFABB; border: 1.5px solid #3F5497;
+  display: grid; place-items: center; flex: none;
+}
+.step-item.active .step-num { background: #3F5497; color: #FEFAFB; }
+.step-item.done .step-num { background: #9BE2D0; }
+
+.form-panel h2 { font-size: 33px; margin-bottom: 8px; }
+.mobile-progress { display: none; font-size: 12px; font-weight: 700; margin-bottom: 12px; }
+.progress-track { height: 10px; background: #EEC3F8; border: 1px solid #3F5497; border-radius: 20px; overflow: hidden; margin-bottom: 29px; }
+.progress-fill { height: 100%; background: #67C8BD; border-radius: 20px; transition: width .3s; }
+
+.choice-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.choice { border: 1.5px solid #3F5497; background: #FEFAFB; border-radius: 16px; padding: 16px; text-align: left; font-weight: 700; }
+.choice span { display: block; font-size: 12px; font-weight: 400; margin-top: 5px; }
+.choice:hover, .choice.selected { background: #FEFABB; box-shadow: 3px 4px 0 #3F5497; }
+
+.selected-products { margin: 22px 0; padding: 18px; border: 1.5px solid #3F5497; border-radius: 16px; background: #FEFABB; }
+.selected-products h3 { margin: 0 0 12px; }
+.selected-product {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px; margin: 9px 0; border: 1.5px solid #3F5497; border-radius: 12px; background: #FEFAFB;
+}
+.selected-product strong, .selected-product small, .selected-total small { display: block; }
+.selected-product small, .selected-total small { margin-top: 4px; }
+.selected-product-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.selected-product-actions input { width: 72px; padding: 8px; border: 1.5px solid #3F5497; border-radius: 8px; background: #FEFAFB; }
+.selected-product-actions button { padding: 8px; border: 1.5px solid #3F5497; border-radius: 8px; background: #F8ACD2; }
+.selected-total { padding-top: 12px; text-align: right; }
+
+.summary-list { display: grid; margin: 24px 0; }
+.summary-row { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; border-bottom: 1px solid #3F5497; padding: 13px 0; }
+.summary-row strong { text-align: right; overflow-wrap: anywhere; flex: 1; }
+
+.form-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; border-top: 1px solid #3F5497; padding-top: 24px; }
+.form-actions .btn:last-child { margin-left: auto; }
+
+/* ---- Confirmação ---- */
+.confirmation { text-align: center; padding: 25px 0; }
+.confirmation .checkmark {
+  width: 70px; height: 70px; border-radius: 50%; background: #9BE2D0; border: 2px solid #3F5497;
+  display: grid; place-items: center; margin: 0 auto 20px; font-size: 32px;
+}
+.confirmation p { line-height: 1.65; }
+.confirmation code {
+  display: inline-block; background: #FEFABB; border: 1.5px dashed #3F5497; padding: 12px 20px; border-radius: 12px;
+  font: 700 20px "Poppins", sans-serif; margin: 10px 0 25px; overflow-wrap: anywhere;
+}
+.confirmation-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+
+@media (max-width: 767px) {
+  .form-layout { display: block; padding-bottom: 75px; }
+  .step-sidebar { display: none; }
+  .mobile-progress { display: block; }
+  .choice-grid { grid-template-columns: 1fr; }
+  .form-panel h2 { font-size: 29px; }
+  .summary-row { display: block; }
+  .summary-row strong { display: block; text-align: left; margin: 5px 0; }
+}

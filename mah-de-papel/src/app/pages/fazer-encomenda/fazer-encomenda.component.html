@@ -1,0 +1,212 @@
+<section class="view" aria-label="Solicitar encomenda">
+  <div class="wrap">
+    <div class="page-intro order-intro">
+      <a class="btn-link" routerLink="/inicio">← Voltar para início</a><br />
+      <span class="eyebrow">Sua ideia começa aqui</span>
+      <h1>Vamos criar algo especial?</h1>
+      <p>Conte um pouquinho do que você imagina. Sua solicitação será enviada para avaliação; prazo e detalhes serão confirmados depois.</p>
+      <img id="order-intro-image" [src]="imagemIntro" alt="Ilustração colorida de um pacote de memórias com uma caixa de recordações" />
+    </div>
+
+    <div class="form-layout">
+      <aside class="step-sidebar">
+        <h3>Seu caminho criativo</h3>
+        @for (nome of etapas; track nome; let i = $index) {
+          <div class="step-item" [class.active]="!confirmado() && i === etapa()" [class.done]="confirmado() || i < etapa()">
+            <span class="step-num">{{ confirmado() || i < etapa() ? '✓' : i + 1 }}</span>
+            <span>{{ nome }}</span>
+          </div>
+        }
+      </aside>
+
+      <div class="panel form-panel">
+        @if (confirmado(); as pedido) {
+          <div class="confirmation">
+            <div class="checkmark" aria-hidden="true">✓</div>
+            <h2>Encomenda confirmada!</h2>
+            <p>Recebemos a sua solicitação. Guarde o código abaixo para consultar o andamento do pedido.</p>
+            <code>{{ pedido.codigo }}</code>
+            <p>
+              Total estimado a partir de <strong>{{ pedido.valor | currency: 'BRL' }}</strong> · Entrega desejada:
+              <strong>{{ pedidos.lerDia(pedido.dataDesejada) | date: 'dd/MM/yyyy' }}</strong>
+            </p>
+            <div class="confirmation-actions">
+              <a class="btn btn-primary" routerLink="/acompanhar-pedido" [queryParams]="{ codigo: pedido.codigo, telefone: pedido.telefone }">
+                Acompanhar pedido <span aria-hidden="true">→</span>
+              </a>
+              <button type="button" class="btn btn-secondary" (click)="novaEncomenda()">Fazer outra encomenda</button>
+            </div>
+          </div>
+        } @else {
+          <div class="mobile-progress">Etapa {{ etapa() + 1 }} de {{ etapas.length }} · {{ etapas[etapa()] }}</div>
+          <div class="progress-track" role="progressbar" aria-label="Progresso da encomenda"
+               [attr.aria-valuenow]="progresso()" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" [style.width.%]="progresso()"></div>
+          </div>
+
+          @switch (etapa()) {
+            @case (0) {
+              <h2>O que vamos criar?</h2>
+              <p class="step-description">Escolha um ou mais produtos para sua encomenda.</p>
+              <div class="choice-grid">
+                @for (p of produtos(); track p.id) {
+                  <button type="button" class="choice" [class.selected]="selecionado(p.id)" [attr.aria-pressed]="selecionado(p.id)" (click)="alternarProduto(p.id)">
+                    {{ p.nome }}
+                    <span>A partir de {{ p.preco | currency: 'BRL' }} · {{ p.prazo }}</span>
+                  </button>
+                }
+              </div>
+              <p class="error" role="alert">{{ erros()['etapa'] }}</p>
+            }
+            @case (1) {
+              <h2>Deixe com a sua cara</h2>
+              <p class="step-description">Conte os detalhes que vão tornar sua peça única.</p>
+              <div class="field-grid">
+                <div class="field" [class.invalid]="erros()['tema']">
+                  <label for="tema">Tema *</label>
+                  <input id="tema" name="tema" [(ngModel)]="pedidos.rascunho.tema" placeholder="Ex.: flores, viagem, aniversário" />
+                  <span class="error">{{ erros()['tema'] }}</span>
+                </div>
+                <div class="field" [class.invalid]="erros()['nomeFrase']">
+                  <label for="nomeFrase">Nome ou frase *</label>
+                  <input id="nomeFrase" name="nomeFrase" [(ngModel)]="pedidos.rascunho.nomeFrase" placeholder="Ex.: Para a Ana, com carinho" />
+                  <span class="error">{{ erros()['nomeFrase'] }}</span>
+                </div>
+                <div class="field" [class.invalid]="erros()['paleta']">
+                  <label for="paleta">Paleta de cores *</label>
+                  <input id="paleta" name="paleta" [(ngModel)]="pedidos.rascunho.paleta" placeholder="Ex.: rosa claro, lilás e bege" />
+                  <span class="error">{{ erros()['paleta'] }}</span>
+                </div>
+              </div>
+              <div class="field full">
+                <label for="observacoes">Observações</label>
+                <textarea id="observacoes" name="observacoes" [(ngModel)]="pedidos.rascunho.observacoes" placeholder="Tem mais alguma ideia? Conte aqui..."></textarea>
+              </div>
+            }
+            @case (2) {
+              <h2>Inspire a criação</h2>
+              <p class="step-description">Tem alguma imagem, painel ou postagem como referência? Compartilhe um link.</p>
+              <div class="field full" [class.invalid]="erros()['linkReferencia']">
+                <label for="linkReferencia">Link Google Drive, Pinterest ou Instagram</label>
+                <input id="linkReferencia" name="linkReferencia" type="url" [(ngModel)]="pedidos.rascunho.linkReferencia" placeholder="https://..." />
+                <span class="error">{{ erros()['linkReferencia'] }}</span>
+              </div>
+              <label class="upload-box" for="reference-file" tabindex="0" (keydown.enter)="referencia.click()" (keydown.space)="referencia.click(); $event.preventDefault()">
+                <span aria-hidden="true">📎</span>
+                <strong>Selecionar referência visual</strong>
+                <span class="hint">
+                  @if (nomeArquivo()) {
+                    Selecionado: {{ nomeArquivo() }}. Este arquivo não será enviado; inclua um link para compartilhá-lo.
+                  } @else {
+                    Prévia local: o arquivo não é enviado. Para compartilhar sua referência, inclua um link acima.
+                  }
+                </span>
+                <input #referencia id="reference-file" type="file" accept="image/*,.pdf" aria-label="Selecionar arquivo de referência" (change)="escolherArquivo($event)" />
+              </label>
+            }
+            @case (3) {
+              <h2>Quando você precisa?</h2>
+              <p class="step-description">
+                Escolha um dia útil a partir do prazo mínimo de produção do produto. A disponibilidade será confirmada após a análise da solicitação.
+              </p>
+              <div class="delivery-calendar" aria-label="Calendário de entrega">
+                <div class="calendar-head">
+                  <button type="button" aria-label="Mês anterior" [disabled]="mesAnteriorBloqueado()" (click)="mudarMes(-1)">‹</button>
+                  <strong>{{ tituloMes() }}</strong>
+                  <button type="button" aria-label="Próximo mês" (click)="mudarMes(1)">›</button>
+                </div>
+                <div class="calendar-grid">
+                  @for (d of diasSemana; track d) { <span>{{ d }}</span> }
+                  @for (_ of deslocamento(); track $index) { <span></span> }
+                  @for (c of celulas(); track c.chave) {
+                    <button type="button" [class.selected]="c.selecionado" [class.full]="c.lotado" [disabled]="!c.disponivel"
+                            [attr.aria-pressed]="c.selecionado"
+                            [attr.aria-label]="c.dia + ' de ' + tituloMes() + (c.lotado ? ', lotado' : '')" (click)="escolherDia(c)">{{ c.dia }}</button>
+                  }
+                </div>
+                <p class="calendar-legend">Dias em rosa: lotados · Sábados e domingos indisponíveis</p>
+                <p role="status">
+                  @if (dataSelecionada(); as d) { Data escolhida: <strong>{{ d | date: 'EEEE, dd/MM/yyyy' }}</strong> }
+                </p>
+              </div>
+              <div class="field full"><span class="error" role="alert">{{ erros()['dataDesejada'] }}</span></div>
+              <div class="notice">✦ Esta data é uma solicitação, não uma confirmação de entrega.</div>
+            }
+            @case (4) {
+              <h2>Como podemos falar com você?</h2>
+              <p class="step-description">Informe e confira seu telefone com DDD. Você poderá revisá-lo antes de finalizar.</p>
+              <div class="field-grid">
+                <div class="field" [class.invalid]="erros()['cliente']">
+                  <label for="cliente">Seu nome *</label>
+                  <input id="cliente" name="cliente" [(ngModel)]="pedidos.rascunho.cliente" placeholder="Como podemos chamar você?" />
+                  <span class="error">{{ erros()['cliente'] }}</span>
+                </div>
+                <div class="field" [class.invalid]="erros()['telefone']">
+                  <label for="telefone">Telefone para contato *</label>
+                  <input id="telefone" name="telefone" type="tel" [(ngModel)]="pedidos.rascunho.telefone" placeholder="(00) 00000-0000" />
+                  <span class="error">{{ erros()['telefone'] }}</span>
+                </div>
+                <div class="field full" [class.invalid]="erros()['email']">
+                  <label for="email">E-mail para contato *</label>
+                  <input id="email" name="email" type="email" [(ngModel)]="pedidos.rascunho.email" placeholder="seu@email.com" />
+                  <span class="error">{{ erros()['email'] }}</span>
+                </div>
+              </div>
+            }
+            @case (5) {
+              <h2>Revise seu pedido</h2>
+              <p class="step-description">Confira especialmente o telefone antes de finalizar.</p>
+              <div class="summary-list">
+                @for (linha of linhasRevisao(); track linha.rotulo) {
+                  <div class="summary-row">
+                    <span>{{ linha.rotulo }}</span>
+                    <strong>{{ linha.valor }}</strong>
+                    <button type="button" class="btn-link" [attr.aria-label]="'Editar ' + linha.rotulo" (click)="irPara(linha.etapa)">Editar</button>
+                  </div>
+                }
+              </div>
+              <div class="notice">Ao enviar, sua solicitação será registrada para avaliação. Prazo e valor final serão confirmados pela Mah.</div>
+              <p class="error" role="alert">{{ mensagemEnvio() }}</p>
+            }
+          }
+
+          @if (etapa() > 0 || pedidos.itens().length) {
+            <div class="selected-products">
+              <h3>Produtos selecionados</h3>
+              @for (item of pedidos.itens(); track item.produtoId; let i = $index) {
+                <div class="selected-product">
+                  <div>
+                    <strong>{{ item.nome }}</strong>
+                    <small>A partir de {{ item.preco | currency: 'BRL' }} por unidade · {{ item.prazo }}</small>
+                  </div>
+                  <div class="selected-product-actions">
+                    <label [for]="'item-quantity-' + i">Quantidade</label>
+                    <input [id]="'item-quantity-' + i" type="number" min="1" max="999" step="1" [value]="item.quantidade" (change)="alterarQuantidade(i, $event)" />
+                    <button type="button" [attr.aria-label]="'Remover ' + item.nome" (click)="pedidos.removerItem(i)">Remover</button>
+                  </div>
+                  <small>Subtotal inicial: {{ item.preco * item.quantidade | currency: 'BRL' }}</small>
+                </div>
+              } @empty {
+                <p>Nenhum produto selecionado ainda.</p>
+              }
+              <div class="selected-total">
+                <strong>Total estimado a partir de {{ pedidos.total() | currency: 'BRL' }}</strong>
+                <small>Valor final sujeito à confirmação.</small>
+              </div>
+            </div>
+          }
+
+          <div class="form-actions">
+            @if (etapa() > 0) {
+              <button type="button" class="btn btn-secondary" (click)="anterior()"><span aria-hidden="true">←</span> Anterior</button>
+            }
+            <button type="button" class="btn btn-primary" (click)="proxima()">
+              {{ etapa() === etapas.length - 1 ? 'Concluir e confirmar encomenda' : 'Próxima etapa' }}
+              <span aria-hidden="true">{{ etapa() === etapas.length - 1 ? '✈' : '→' }}</span>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>

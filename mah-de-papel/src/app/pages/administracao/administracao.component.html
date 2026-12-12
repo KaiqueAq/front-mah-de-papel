@@ -1,0 +1,277 @@
+<section class="view" aria-label="Administração">
+  <div class="wrap admin-wrap">
+    <div class="page-intro">
+      <span class="eyebrow">Tudo em seu lugar</span>
+      <h1>Gerência</h1>
+      <p>Organize a galeria e acompanhe os pedidos cadastrados em um só lugar.</p>
+      <button type="button" class="admin-logout" (click)="sair()">Sair</button>
+    </div>
+
+    <div class="notice admin-note">
+      Área administrativa protegida por login. Os dados desta prévia são mantidos apenas durante a sessão e não são enviados a um servidor.
+    </div>
+
+    <div class="stats">
+      <article class="stat"><span>Pedidos pendentes</span><strong id="admin-pending-count">{{ pendentes() }}</strong></article>
+      <article class="stat"><span>Concluídos</span><strong id="admin-done-count">{{ concluidos() }}</strong></article>
+      <article class="stat"><span>Produtos na galeria</span><strong id="admin-product-count">{{ totalProdutos() }}</strong></article>
+    </div>
+
+    <div class="admin-tabs" role="group" aria-label="Seções da gerência">
+      <button type="button" [class.active]="aba() === 'pedidos'" [attr.aria-pressed]="aba() === 'pedidos'" (click)="aba.set('pedidos')">Pedidos</button>
+      <button type="button" [class.active]="aba() === 'produtos'" [attr.aria-pressed]="aba() === 'produtos'" (click)="aba.set('produtos')">Produtos da galeria</button>
+      <button type="button" [class.active]="aba() === 'clientes'" [attr.aria-pressed]="aba() === 'clientes'" (click)="aba.set('clientes')">Clientes</button>
+    </div>
+
+    <!-- ============================== PEDIDOS ============================== -->
+    @if (aba() === 'pedidos') {
+      <div id="admin-section-pedidos" class="panel">
+        <div class="admin-toolbar">
+          <h2>Pedidos cadastrados</h2>
+          <div class="field">
+            <label for="admin-filter">Filtrar por status</label>
+            <select id="admin-filter" [ngModel]="filtroStatus()" (ngModelChange)="filtroStatus.set($event)">
+              <option value="Todos">Todos os status</option>
+              @for (s of statusLista; track s) { <option [value]="s">{{ s }}</option> }
+            </select>
+          </div>
+        </div>
+
+        <div class="notice">
+          Capacidade máxima: <strong>{{ pedidosService.capacidadeDiaria }} pedidos por dia útil</strong>. Dias lotados não podem receber novas solicitações.
+        </div>
+
+        <div class="delivery-calendar" aria-label="Calendário administrativo de entregas">
+          <div class="calendar-head">
+            <button type="button" aria-label="Mês anterior" [disabled]="mesAnteriorBloqueado()" (click)="mudarMes(-1)">‹</button>
+            <strong>{{ tituloMes() }}</strong>
+            <button type="button" aria-label="Próximo mês" (click)="mudarMes(1)">›</button>
+          </div>
+          <div class="calendar-grid">
+            @for (d of diasSemana; track d) { <span>{{ d }}</span> }
+            @for (_ of deslocamento(); track $index) { <span></span> }
+            @for (c of celulas(); track c.chave) {
+              <button type="button" [class.blocked]="c.bloqueado" [class.full]="c.lotado && !c.bloqueado" [class.selected]="c.selecionado"
+                      [disabled]="c.desabilitado" [attr.aria-pressed]="c.selecionado"
+                      [attr.aria-label]="c.dia + ' de ' + tituloMes() + ': ' + c.estado" (click)="selecionarDia(c.chave)">{{ c.dia }}</button>
+            }
+          </div>
+          <p class="calendar-legend">Disponível · <span class="legend-full">Lotada</span> · <span class="legend-blocked">Bloqueada pelo administrador</span></p>
+
+          <div aria-live="polite">
+            @if (diaSelecionado(); as chave) {
+              <p>
+                <strong>{{ dia(chave) | date: 'EEEE, dd/MM/yyyy' }}</strong> · {{ contagem(chave) }} de {{ pedidosService.capacidadeDiaria }} pedidos
+                @if (estaBloqueado(chave)) { · bloqueada }
+              </p>
+              <div class="admin-calendar-actions">
+                <button type="button" (click)="alternarBloqueio()">{{ estaBloqueado(chave) ? 'Liberar data' : 'Bloquear data' }}</button>
+              </div>
+            } @else {
+              <p class="hint">Selecione um dia útil para consultar ou controlar a disponibilidade.</p>
+            }
+          </div>
+          <p role="status" aria-live="polite" class="hint">{{ mensagemCalendario() }}</p>
+        </div>
+
+        <div id="admin-delivery-days" aria-live="polite">
+          @for (g of gruposPorData(); track g.chave) {
+            <section class="day-group" [class.full]="g.cheio">
+              <h3>
+                {{ g.chave ? (dia(g.chave) | date: "EEEE, dd 'de' MMMM 'de' yyyy") : 'Sem data informada' }} ·
+                {{ g.itens.length }} {{ g.itens.length === 1 ? 'pedido' : 'pedidos' }}
+                @if (g.cheio) { · Capacidade máxima atingida }
+              </h3>
+              @for (o of g.itens; track o.id) { <div>{{ o.codigo }} · {{ o.cliente }} · {{ resumo(o) }}</div> }
+            </section>
+          } @empty {
+            <p class="hint">Ainda não há pedidos para agrupar por data.</p>
+          }
+        </div>
+
+        <!-- tabela (desktop) -->
+        <div class="orders-table-scroll" role="region" aria-label="Tabela de pedidos" tabindex="0">
+        <table class="orders-table">
+          <thead>
+            <tr><th>Código</th><th>Cliente</th><th>Produtos</th><th>Entrega</th><th>Valor</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            @for (o of pedidosFiltrados(); track o.id) {
+              <tr>
+                <td>{{ o.codigo }}</td>
+                <td>{{ o.cliente }}<br /><small>{{ o.telefone }}</small></td>
+                <td>{{ resumo(o) }}</td>
+                <td>{{ dia(o.dataDesejada) | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ o.valor | currency: 'BRL' }}</td>
+                <td>
+                  <span class="status" [class]="'status status-' + classeStatus[o.status]">{{ o.status }}</span><br />
+                  <select class="status-select" [attr.aria-label]="'Alterar status de ' + o.codigo" [value]="o.status" (change)="aoMudarStatus(o, $event)">
+                    @for (s of statusLista; track s) { <option [value]="s" [selected]="s === o.status">{{ s }}</option> }
+                  </select>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="empty">Nenhum pedido com esse status.</td></tr>
+            }
+          </tbody>
+        </table>
+        </div>
+
+        <!-- cartões (mobile) -->
+        <div class="order-cards">
+          @for (o of pedidosFiltrados(); track o.id) {
+            <article class="order-card">
+              <div class="order-card-head">
+                <strong>{{ o.codigo }}</strong>
+                <span class="status" [class]="'status status-' + classeStatus[o.status]">{{ o.status }}</span>
+              </div>
+              <dl>
+                <div><dt>Cliente</dt><dd>{{ o.cliente }}</dd></div>
+                <div><dt>Entrega</dt><dd>{{ dia(o.dataDesejada) | date: 'dd/MM/yyyy' }}</dd></div>
+                <div><dt>Produtos</dt><dd>{{ resumo(o) }}</dd></div>
+                <div><dt>Valor</dt><dd>{{ o.valor | currency: 'BRL' }}</dd></div>
+              </dl>
+              <select class="status-select" [attr.aria-label]="'Alterar status de ' + o.codigo" (change)="aoMudarStatus(o, $event)">
+                @for (s of statusLista; track s) { <option [value]="s" [selected]="s === o.status">{{ s }}</option> }
+              </select>
+            </article>
+          } @empty {
+            <p class="empty">Nenhum pedido com esse status.</p>
+          }
+        </div>
+        <p class="hint" role="status" aria-live="polite">{{ mensagemPedido() }}</p>
+      </div>
+    }
+
+    <!-- ============================== PRODUTOS ============================== -->
+    @if (aba() === 'produtos') {
+      <div id="admin-section-produtos" class="panel">
+        <div class="admin-toolbar">
+          <div>
+            <h2>Produtos da galeria</h2>
+            <p class="admin-muted">Edite valores, textos e imagens durante esta sessão para pré-visualizar a galeria.</p>
+          </div>
+          <button type="button" class="btn btn-primary" (click)="novoProduto()"><span aria-hidden="true">＋</span> Novo produto</button>
+        </div>
+
+        <div class="admin-product-list">
+          @for (p of produtos(); track p.id) {
+            <div class="admin-product">
+              <img [src]="p.imagem" [alt]="p.alt" />
+              <div>
+                <strong>{{ p.nome }}</strong>
+                <small>{{ p.preco | currency: 'BRL' }} · {{ p.prazo }}</small>
+                <div class="admin-product-actions">
+                  <button type="button" (click)="editarProduto(p)">Editar</button>
+                  <button type="button" class="delete-product" (click)="pedirExclusao(p.id)">Excluir</button>
+                </div>
+                @if (confirmandoExclusao() === p.id) {
+                  <div class="admin-delete-confirm">
+                    <p>Excluir “{{ p.nome }}” da galeria?</p>
+                    <div class="admin-product-actions">
+                      <button type="button" class="delete-product" (click)="excluirProduto(p)">Sim, excluir</button>
+                      <button type="button" (click)="cancelarExclusao()">Cancelar</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p class="empty">Nenhum produto cadastrado.</p>
+          }
+        </div>
+        <p class="hint" role="status" aria-live="polite">{{ mensagemExclusao() }}</p>
+
+        @if (formAberto()) {
+          <form class="admin-form" (ngSubmit)="salvarProduto()" novalidate>
+            <h3>{{ editandoId() !== null ? 'Editar produto' : 'Cadastrar produto' }}</h3>
+            <div class="field-grid">
+              <div class="field">
+                <label for="admin-product-name">Nome *</label>
+                <input id="admin-product-name" name="nome" [(ngModel)]="form.nome" maxlength="80" required />
+              </div>
+              <div class="field">
+                <label for="admin-product-price">Preço inicial (R$) *</label>
+                <input id="admin-product-price" name="preco" type="number" min="0" step="0.01" [(ngModel)]="form.preco" required />
+              </div>
+              <div class="field">
+                <label for="admin-product-time">Prazo médio *</label>
+                <input id="admin-product-time" name="prazo" [(ngModel)]="form.prazo" maxlength="60" placeholder="Ex.: 7 a 12 dias úteis" required />
+              </div>
+              <div class="field full product-image-field">
+                <span id="admin-product-image-title" class="field-title">Imagem do produto *</span>
+                <div class="image-source-options" role="radiogroup" aria-labelledby="admin-product-image-title" aria-required="true">
+                  @if (editandoId() !== null) {
+                    <label><input type="radio" name="modoImagem" [checked]="form.modoImagem === 'manter'" (change)="selecionarModoImagem('manter')" /> Manter imagem atual</label>
+                  }
+                  <label><input type="radio" name="modoImagem" [checked]="form.modoImagem === 'arquivo'" (change)="selecionarModoImagem('arquivo')" /> Enviar imagem do dispositivo</label>
+                  <label><input type="radio" name="modoImagem" [checked]="form.modoImagem === 'url'" (change)="selecionarModoImagem('url')" /> Colar URL HTTPS</label>
+                  <label><input type="radio" name="modoImagem" [checked]="form.modoImagem === 'catalogo'" (change)="selecionarModoImagem('catalogo')" /> Selecionar imagem do produto</label>
+                </div>
+
+                @if (form.modoImagem === 'arquivo') {
+                  <label for="admin-product-image-file">Arquivo de imagem</label>
+                  <input id="admin-product-image-file" name="imagemArquivo" type="file" accept="image/*" (change)="selecionarArquivo($event)" />
+                } @else if (form.modoImagem === 'url') {
+                  <label for="admin-product-image-url">URL segura da imagem</label>
+                  <input id="admin-product-image-url" name="imagemUrl" type="url" [ngModel]="form.urlImagem" (ngModelChange)="atualizarImagemUrl($event)" placeholder="https://exemplo.com/imagem.jpg" />
+                } @else if (form.modoImagem === 'catalogo') {
+                  <label for="admin-product-image-catalog">Imagem disponível</label>
+                  <select id="admin-product-image-catalog" name="imagemCatalogo" [ngModel]="form.imagemCatalogo" (ngModelChange)="selecionarImagemCatalogo($event)">
+                    <option value="">Selecione uma imagem</option>
+                    @for (im of imagensDisponiveis; track im.src) { <option [value]="im.src">{{ im.nome }}</option> }
+                  </select>
+                }
+
+                @if (form.imagem) {
+                  <div class="image-preview">
+                    <img [src]="form.imagem" alt="Prévia da imagem do produto" (load)="definirImagemValida(true)" (error)="definirImagemValida(false)" />
+                    <span>{{ imagemValida() ? 'Prévia da imagem selecionada' : 'Verificando imagem…' }}</span>
+                  </div>
+                } @else {
+                  <p class="image-placeholder">Selecione ou envie uma imagem para ver a prévia.</p>
+                }
+                <p class="hint image-message" role="status" aria-live="polite">{{ mensagemImagem() }}</p>
+              </div>
+              <div class="field full">
+                <label for="admin-product-desc">Descrição *</label>
+                <textarea id="admin-product-desc" name="descricao" [(ngModel)]="form.descricao" maxlength="300" required></textarea>
+              </div>
+              <div class="field full">
+                <label for="admin-product-alt">Descrição da imagem *</label>
+                <input id="admin-product-alt" name="alt" [(ngModel)]="form.alt" maxlength="160" required />
+              </div>
+            </div>
+            <div class="admin-form-actions">
+              <button type="submit" class="btn btn-primary">Salvar prévia</button>
+              <button type="button" class="btn btn-secondary" (click)="cancelarForm()">Cancelar</button>
+            </div>
+            <p class="hint" role="status" aria-live="polite">{{ mensagemProduto() }}</p>
+          </form>
+        }
+      </div>
+    }
+
+    <!-- ============================== CLIENTES ============================== -->
+    @if (aba() === 'clientes') {
+      <div id="admin-section-clientes" class="panel">
+        <h2>Clientes dos pedidos</h2>
+        <p class="admin-muted">Clientes e contatos informados nas encomendas cadastradas.</p>
+        <div class="admin-product-list">
+          @for (c of clientes(); track c.telefone) {
+            <div class="admin-product client">
+              <div>
+                <strong>{{ c.nome }}</strong>
+                <small>{{ c.telefone }}</small>
+                <small>{{ c.email }}</small>
+                <small>{{ c.pedidos }} {{ c.pedidos === 1 ? 'pedido' : 'pedidos' }}</small>
+              </div>
+            </div>
+          } @empty {
+            <p class="empty">Ainda não há clientes cadastrados.</p>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>

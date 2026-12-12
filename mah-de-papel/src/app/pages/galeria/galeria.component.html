@@ -1,0 +1,41 @@
+<section class="view" aria-label="Galeria">
+  <div class="wrap">
+    <div class="page-intro">
+      <span class="eyebrow">Um mundo de possibilidades</span>
+      <h1>Catálogo criativo</h1>
+      <p>
+        Encontre a peça que combina com a sua ideia. Valores e prazos abaixo são exemplos iniciais para este protótipo;
+        os detalhes são combinados após a solicitação.
+      </p>
+      <img id="catalog-cat-image" [src]="gato" alt="Peça artesanal azul com estrelas amarelas, gato preto e a frase Te trago boas memórias" />
+    </div>
+
+    <div id="catalog-filters" class="filters" role="group" aria-label="Filtrar categorias">
+      @for (f of filtros(); track f) {
+        <button type="button" class="filter" [class.active]="filtro() === f" [attr.aria-pressed]="filtro() === f" (click)="filtrar(f)">{{ f }}</button>
+      }
+    </div>
+
+    <div id="catalog-grid" class="product-grid catalog-grid">
+      @for (p of produtosFiltrados(); track p.id) {
+        <article class="product-card">
+          <div class="product-art" [class]="'product-art art-' + p.arte">
+            <img class="product-photo" [src]="p.imagem" [alt]="p.alt" loading="lazy" />
+          </div>
+          <div class="product-body">
+            <h3>{{ p.nome }}</h3>
+            <p>{{ p.descricao }}</p>
+            <div class="product-meta">
+              <div>Prazo médio<strong>{{ p.prazo }}</strong></div>
+              <div>A partir de<strong>{{ p.preco | currency: 'BRL' }}</strong></div>
+            </div>
+            <button type="button" class="btn btn-soft" (click)="personalizar(p)">Personalizar <span aria-hidden="true">→</span></button>
+          </div>
+        </article>
+      } @empty {
+        <p class="empty">Nenhum produto cadastrado no momento.</p>
+      }
+    </div>
+
+  </div>
+</section>

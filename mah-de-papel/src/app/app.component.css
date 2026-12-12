@@ -1,0 +1,12 @@
+:host { display: block; }
+main { position: relative; z-index: 1; min-height: 65vh; }
+.mobile-cta { display: none; }
+
+@media (max-width: 767px) {
+  .mobile-cta {
+    display: flex; position: fixed; inset: auto 0 0 0; z-index: 25;
+    background: #FEFAFB; border-top: 2px dashed #3F5497;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .mobile-cta .btn { width: 100%; }
+}

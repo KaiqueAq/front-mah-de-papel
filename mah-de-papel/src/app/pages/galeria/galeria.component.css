@@ -1,0 +1,18 @@
+:host { display: block; }
+
+#catalog-cat-image {
+  display: block; width: clamp(130px, 15vw, 210px); max-width: 28%; height: auto; object-fit: contain; position: absolute;
+  right: clamp(22px, 4vw, 60px); top: 50%; transform: translateY(-50%) rotate(18deg);
+}
+@media (min-width: 700px) {
+  .page-intro > p, .page-intro > h1 { max-width: calc(100% - clamp(150px, 19vw, 250px)); }
+}
+@media (max-width: 699px) {
+  #catalog-cat-image { position: static; transform: rotate(12deg); width: min(38vw, 150px); max-width: 100%; margin: 12px 0 0 auto; }
+}
+
+.filters { display: flex; gap: 9px; overflow-x: auto; padding: 7px 3px 20px; margin-bottom: 12px; }
+.filter { border: 1.5px solid #3F5497; background: #FEFAFB; border-radius: 100px; padding: 10px 16px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.filter.active, .filter:hover { background: #EEC3F8; }
+.catalog-grid { padding-bottom: 60px; }
+.empty { grid-column: 1 / -1; text-align: center; padding: 30px; }

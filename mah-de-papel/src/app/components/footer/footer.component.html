@@ -1,0 +1,37 @@
+<footer class="site-footer">
+  <div id="hero-bunny-frame" class="hero-bunny" role="img"
+       aria-label="Ilustração de um coelhinho creme com orelhas rosadas sentado">
+    <img id="hero-bunny" [src]="coelhinho" alt="" draggable="false" />
+  </div>
+
+  <div class="wrap footer-inner">
+    <div>
+      <strong>✿ Mah Papelaria Criativa</strong><br />
+      Ideias especiais ganham vida nos detalhes.
+    </div>
+    <nav class="footer-links" aria-label="Links do rodapé">
+      <a routerLink="/inicio">Início</a>
+      <a routerLink="/galeria">Galeria</a>
+      <a routerLink="/fazer-encomenda">Fazer encomenda</a>
+      <a routerLink="/acompanhar-pedido">Acompanhar</a>
+    </nav>
+    <span>Feito com carinho ♡ · {{ ano }}</span>
+  </div>
+
+  <aside class="wrap catalog-contact" aria-labelledby="catalog-contact-title">
+    <span class="eyebrow">Vamos conversar?</span>
+    <h2 id="catalog-contact-title">Entre em contato</h2>
+    <p>Gostou de alguma criação? Fale com a Mah pelos canais abaixo.</p>
+    <div class="catalog-contact-links">
+      <a href="https://www.instagram.com/mahdepapel/" target="_blank" rel="noopener noreferrer">
+        <span aria-hidden="true">◎</span><span>Instagram: &#64;mahdepapel</span>
+      </a>
+      <a href="https://wa.me/5571991092987" target="_blank" rel="noopener noreferrer">
+        <span aria-hidden="true">✆</span><span>WhatsApp: (71) 99109-2987</span>
+      </a>
+      <a href="mailto:mahdepapel&#64;gmail.com">
+        <span aria-hidden="true">✉</span><span>E-mail: mahdepapel&#64;gmail.com</span>
+      </a>
+    </div>
+  </aside>
+</footer>

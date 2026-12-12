@@ -1,0 +1,28 @@
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a routerLink="/inicio" class="brand" aria-label="Mah de Papel, ir para início" (click)="fecharMenu()">
+      <img id="header-logo" [src]="logo" alt="Logo Mah de Papel com ilustração de uma mulher de cabelo afro e óculos" />
+    </a>
+
+    <nav class="desktop-nav" aria-label="Navegação principal">
+      @for (item of itens; track item.rota) {
+        <a class="nav-link" [routerLink]="item.rota" routerLinkActive="active">{{ item.rotulo }}</a>
+      }
+    </nav>
+
+    <a class="btn btn-primary header-cta" routerLink="/fazer-encomenda">Encomendar agora <span aria-hidden="true">→</span></a>
+
+    <button type="button" class="menu-toggle" aria-label="Abrir menu" aria-controls="mobile-nav"
+            [attr.aria-expanded]="menuAberto()" (click)="alternarMenu()">
+      <span aria-hidden="true">{{ menuAberto() ? '✕' : '☰' }}</span>
+    </button>
+  </div>
+
+  @if (menuAberto()) {
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Navegação mobile">
+      @for (item of itens; track item.rota) {
+        <a class="nav-link" [routerLink]="item.rota" routerLinkActive="active" (click)="fecharMenu()">{{ item.rotulo }}</a>
+      }
+    </nav>
+  }
+</header>

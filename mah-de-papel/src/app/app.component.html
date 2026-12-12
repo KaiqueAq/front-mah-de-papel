@@ -1,0 +1,11 @@
+@if (!emAcessoAdmin()) { <app-header /> }
+<main id="main-content">
+  <router-outlet />
+</main>
+@if (!emAcessoAdmin()) { <app-footer /> }
+
+@if (!emAcessoAdmin()) {
+  <div class="mobile-cta">
+    <a class="btn btn-primary" routerLink="/fazer-encomenda">Fazer Encomenda <span aria-hidden="true">→</span></a>
+  </div>
+}

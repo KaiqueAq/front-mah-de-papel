@@ -1,0 +1,122 @@
+<section class="view" aria-label="Início">
+  <div id="banner-reserved-space" class="banner" [class.banner-gif]="banner().tipo === 'gif'">
+    <img id="main-banner-image" [src]="banner().src" [alt]="banner().alt" />
+    @if (banners.length > 1) {
+      <button id="banner-prev" type="button" aria-label="Banner anterior" (click)="bannerAnterior()">
+        <span aria-hidden="true">‹</span>
+      </button>
+      <button id="banner-next" type="button" aria-label="Próximo banner" (click)="proximoBanner()">
+        <span aria-hidden="true">›</span>
+      </button>
+    }
+  </div>
+
+  <div class="wrap hero">
+    <span class="eyebrow">Feito à mão, pensado para você ✦</span>
+    <h1>Papelaria criativa, divertida e cheia de personalidade</h1>
+    <p>
+      Cada criação é pensada para contar uma história, representar quem você é e tornar o seu dia mais bonito.<br />
+      Seja muito bem-vindo(a) à Mah de Papel!
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" routerLink="/fazer-encomenda">Fazer Encomenda <span aria-hidden="true">→</span></a>
+      <a class="btn btn-secondary" routerLink="/galeria">Explorar catálogo</a>
+    </div>
+    <div class="hero-note"><span aria-hidden="true">♥</span> Criações com afeto em cada detalhe</div>
+  </div>
+
+  <div class="wrap">
+    <div class="agenda">
+      <span class="agenda-dot"></span><strong>Agenda Aberta</strong>
+      <a class="btn btn-soft" routerLink="/fazer-encomenda">Garantir minha encomenda <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+
+  <div class="wrap section">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Os queridinhos por aqui</span>
+        <h2>Feitos para encantar</h2>
+        <p>Escolha um ponto de partida. Cada detalhe pode ganhar a sua cara.</p>
+      </div>
+      <a class="btn btn-secondary" routerLink="/galeria">Ver catálogo completo <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div id="featured-grid" class="product-grid">
+      @for (p of destaques(); track p.id) {
+        <article class="product-card">
+          <div class="product-art" [class]="'product-art art-' + p.arte">
+            <img class="product-photo" [src]="p.imagem" [alt]="p.alt" loading="lazy" />
+          </div>
+          <div class="product-body">
+            <h3>{{ p.nome }}</h3>
+            <p>{{ p.descricao }}</p>
+            <div class="product-meta">
+              <div>Prazo médio<strong>{{ p.prazo }}</strong></div>
+              <div>A partir de<strong>{{ p.preco | currency: 'BRL' }}</strong></div>
+            </div>
+            <button type="button" class="btn btn-soft" (click)="personalizar(p)">Personalizar <span aria-hidden="true">→</span></button>
+          </div>
+        </article>
+      }
+    </div>
+  </div>
+
+  <div class="testimonials">
+    <div id="testimonial-keychain-frame" class="keychain-frame" role="img"
+         aria-label="Chaveiro quadrado azul com personagem de cabelo afro, estrela azul e coração roxo">
+      <img id="testimonial-keychain" [src]="chaveiro" alt="" draggable="false" />
+    </div>
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Palavras que aquecem</span>
+          <h2>Um carinho em forma de depoimento</h2>
+          <p>Exemplos ilustrativos de como clientes podem contar suas experiências.</p>
+        </div>
+      </div>
+      <div class="portfolio-grid">
+        @for (pr of projetos; track pr.id) {
+          <button type="button" class="project-card" (click)="abrirProjeto(pr)" [attr.aria-label]="'Ver projeto ' + pr.titulo + ' ' + pr.subtitulo">
+            <img [src]="pr.imagens[0].src" [alt]="pr.imagens[0].alt" loading="lazy" />
+            <span class="project-card-text">
+              <strong>{{ pr.titulo }}</strong>
+              <small>{{ pr.subtitulo }}</small>
+            </span>
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (projetoAberto(); as pr) {
+    <div class="modal-backdrop" (click)="fecharProjeto()">
+      <div class="modal" role="dialog" aria-modal="true" [attr.aria-label]="pr.titulo + ' · ' + pr.subtitulo" (click)="$event.stopPropagation()">
+        <button type="button" class="modal-close" aria-label="Fechar" (click)="fecharProjeto()">✕</button>
+        <div class="modal-photo">
+          <img [src]="pr.imagens[indiceImagem()].src" [alt]="pr.imagens[indiceImagem()].alt" />
+          @if (pr.imagens.length > 1) {
+            <button type="button" class="modal-nav prev" aria-label="Foto anterior" (click)="imagemAnterior()">‹</button>
+            <button type="button" class="modal-nav next" aria-label="Próxima foto" (click)="imagemSeguinte()">›</button>
+          }
+        </div>
+        <div class="modal-body">
+          <span class="eyebrow">{{ pr.subtitulo }}</span>
+          <h2>{{ pr.titulo }}</h2>
+          <p>{{ pr.descricao }}</p>
+          <p class="modal-quote">“{{ pr.depoimento }}”</p>
+          <small>Foto {{ indiceImagem() + 1 }} de {{ pr.imagens.length }}</small>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="wrap track-cta">
+    <div>
+      <span class="eyebrow">Seu pedido, pertinho de você</span>
+      <h2>Acompanhe cada etapa</h2>
+      <p>Veja como funciona a consulta do andamento da encomenda.</p>
+    </div>
+    <a class="btn btn-primary" routerLink="/acompanhar-pedido">Acompanhar pedido <span aria-hidden="true">→</span></a>
+  </div>
+</section>

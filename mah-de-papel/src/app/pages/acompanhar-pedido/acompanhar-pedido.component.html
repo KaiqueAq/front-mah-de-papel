@@ -1,0 +1,69 @@
+<section class="view" aria-label="Acompanhar encomenda">
+  <div class="wrap lookup-wrap">
+    <div class="page-intro">
+      <span class="eyebrow">Cada detalhe tem seu tempo</span>
+      <h1>Acompanhe seu pedido</h1>
+      <p>Consulte o andamento da sua encomenda com os dados informados no pedido.</p>
+    </div>
+
+    <div class="panel lookup-panel">
+      <h2>Onde está minha encomenda?</h2>
+      <p class="step-description">Informe o código do pedido e o telefone usado na encomenda.</p>
+
+      <form (ngSubmit)="consultar()" novalidate>
+        <div class="field-grid">
+          <div class="field">
+            <label for="lookup-code">Código do Pedido</label>
+            <input id="lookup-code" name="codigo" [(ngModel)]="codigo" placeholder="Código recebido ao enviar" required />
+          </div>
+          <div class="field">
+            <label for="lookup-phone">Telefone</label>
+            <input id="lookup-phone" name="telefone" type="tel" [(ngModel)]="telefone" placeholder="(00) 00000-0000" required />
+          </div>
+        </div>
+        <button class="btn btn-primary" type="submit"><span aria-hidden="true">🔍</span> Consultar pedido</button>
+        <button class="btn btn-secondary" type="button" (click)="usarExemplo()">Ver pedido de exemplo</button>
+        <p class="error" role="status" aria-live="polite">{{ mensagem() }}</p>
+      </form>
+
+      <p class="hint"><span class="demo-badge">Demonstração</span> Exemplo: código <strong>MAH-DEMO0001</strong> · telefone <strong>(71) 98888-7777</strong>.</p>
+
+      @if (pedido(); as p) {
+        <div id="lookup-result">
+          <div class="tracking-meta">
+            <div class="mini-card">
+              <small>Código do pedido</small>
+              <strong>{{ p.codigo }}</strong><br />
+              <span class="status" [class]="'status status-' + classeStatus[p.status]">{{ p.status }}</span>
+            </div>
+            <div class="mini-card">
+              <small>Data do pedido</small>
+              <strong>{{ p.criadoEm | date: 'dd/MM/yyyy' }}</strong>
+            </div>
+            <div class="mini-card">
+              <small>Entrega desejada</small>
+              <strong>{{ dia(p.dataDesejada) | date: 'dd/MM/yyyy' }}</strong>
+            </div>
+            <div class="mini-card">
+              <small>Total estimado</small>
+              <strong>{{ p.valor | currency: 'BRL' }}</strong>
+            </div>
+          </div>
+          <p><strong>Produtos:</strong> {{ resumo(p) }}</p>
+
+          <div class="timeline" aria-label="Andamento do pedido">
+            @for (etapa of linhaDoTempo(p); track etapa.status) {
+              <div class="timeline-item" [class]="'timeline-item ' + etapa.situacao">
+                <span class="timeline-icon" aria-hidden="true">{{ etapa.situacao === 'completed' ? '✓' : etapa.situacao === 'current' ? '●' : '○' }}</span>
+                <div>
+                  <strong>{{ etapa.status }}</strong>
+                  <small>{{ etapa.descricao }}</small>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>

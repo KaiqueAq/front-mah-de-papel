@@ -1,0 +1,24 @@
+:host { display: block; }
+.login-view {
+  display: grid; place-items: center; min-height: 100dvh; padding: 16px 10px;
+  background-color: #FEFABB;
+  background-image: linear-gradient(#3F54971c 1px, transparent 1px), linear-gradient(90deg, #3F54971c 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.login-card { width: min(100%, 540px); padding: clamp(24px, 5vw, 30px); border-radius: 22px; }
+.login-logo { display: block; width: min(100%, 320px); height: 170px; object-fit: contain; object-position: left center; margin: 0 0 12px; }
+.login-card .eyebrow { margin: 0 0 14px; }
+.login-card h1 { margin: 0 0 8px; font: 800 clamp(38px, 9vw, 54px)/1.05 "Poppins", sans-serif; letter-spacing: -.075em; }
+.login-card > p { line-height: 1.6; font-size: 13px; margin: 0 0 20px; }
+.login-card form { margin-top: 14px; }
+.login-card .field { margin-bottom: 15px; gap: 7px; }
+.login-card .field label { font-size: 12px; }
+.login-card .field input { min-height: 45px; border-radius: 11px; padding: 11px 13px; }
+.login-card button { width: 100%; min-height: 50px; border-radius: 14px; }
+.login-error { min-height: 0; color: #8b2451; font-weight: 600; margin: 0 0 10px !important; }
+.login-demo { margin: 12px 0 0 !important; text-align: center; font-size: 11px !important; opacity: .78; }
+
+@media (max-width: 480px) {
+  .login-card { padding: 24px 28px; }
+  .login-logo { height: 168px; }
+}

@@ -1,0 +1,24 @@
+<section class="view login-view" aria-label="Login da administração">
+  <div class="login-card card">
+    <img class="login-logo" [src]="logo" alt="Mah de Papel" />
+    <span class="eyebrow">Mah Papelaria Criativa ✦</span>
+    <h1>Área da Mah</h1>
+    <p>Esta é uma entrada demonstrativa. Área restrita.</p>
+
+    <form (ngSubmit)="entrar()" novalidate>
+      <div class="field">
+        <label for="login-user">E-mail</label>
+        <input id="login-user" name="usuario" [(ngModel)]="usuario" autocomplete="username" placeholder="Seu nome (opcional)" />
+      </div>
+      <div class="field">
+        <label for="login-password">Senha</label>
+        <input id="login-password" name="senha" type="password" [(ngModel)]="senha" autocomplete="current-password" placeholder="Escreva algo, se quiser" required />
+      </div>
+      <p class="login-error" role="alert" aria-live="polite">{{ erro() }}</p>
+      <button class="btn btn-primary" type="submit">Entrar <span aria-hidden="true">→</span></button>
+    </form>
+
+    <!-- <p class="login-demo">Acesso demonstrativo: usuário <strong>admin</strong> · senha <strong>admin123</strong></p>
+    <p class="login-demo">Senha demonstrativa: <strong>admin123</strong></p> -->
+  </div>
+</section>

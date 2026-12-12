@@ -1,0 +1,28 @@
+:host { display: block; }
+.lookup-wrap { max-width: 1440px; padding-bottom: 85px; }
+form .btn { margin: 0 10px 10px 0; }
+.lookup-panel .field-grid { margin-top: 20px; }
+.demo-badge { display: inline-block; padding: 6px 10px; margin-right: 6px; background: #F8ACD2; border: 1.5px solid #3F5497; border-radius: 100px; font-size: 11px; font-weight: 700; }
+
+#lookup-result { margin-top: 28px; padding-top: 24px; border-top: 2px dashed #3F5497; }
+.tracking-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; }
+.mini-card { background: #FEFABB; padding: 16px; border-radius: 13px; box-shadow: 2px 3px 0 #3F5497; }
+.mini-card small { display: block; margin-bottom: 6px; }
+.mini-card .status { margin-top: 8px; }
+
+.timeline { margin-top: 25px; }
+.timeline-item { display: flex; gap: 17px; position: relative; padding-bottom: 26px; }
+.timeline-item:not(:last-child)::before { content: ""; position: absolute; left: 15px; top: 31px; bottom: 0; width: 2px; background: #3F5497; opacity: .35; }
+.timeline-icon {
+  position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; background: #EEC3F8; border: 1.5px solid #3F5497;
+  display: grid; place-items: center; flex: none; font-size: 14px;
+}
+.timeline-item.completed .timeline-icon { background: #9BE2D0; }
+.timeline-item.current .timeline-icon { background: #3F5497; color: #FEFAFB; box-shadow: 0 0 0 5px #FEFABB; }
+.timeline-item strong { display: block; padding-top: 5px; }
+.timeline-item small { display: block; margin-top: 5px; line-height: 1.5; }
+.timeline-item.pending { opacity: .6; }
+
+@media (max-width: 380px) {
+  .tracking-meta { grid-template-columns: 1fr; }
+}

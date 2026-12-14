@@ -1,6 +1,12 @@
 declare global { interface Window { __MAH_API_BASE__?: string; } }
 
-export const API_BASE = (typeof window !== 'undefined' && window.__MAH_API_BASE__?.trim()) || 'http://localhost:8080/api';
+const LOCAL_API_BASE = 'http://localhost:8080/api';
+const PRODUCTION_API_BASE = 'https://mah-api.onrender.com/api';
+const isLocalDevelopment = typeof window !== 'undefined'
+  && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+export const API_BASE = (typeof window !== 'undefined' && window.__MAH_API_BASE__?.trim())
+  || (isLocalDevelopment ? LOCAL_API_BASE : PRODUCTION_API_BASE);
 const TOKEN_KEY = 'mah-de-papel-admin-token';
 
 export class ApiError extends Error {

@@ -1,69 +1,85 @@
 import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PedidoService } from './pedido.service';
 import { CatalogoService } from './catalogo.service';
+import { Pedido } from '../model/pedido.model';
 
-describe('PedidoService', () => {
+const resposta = (body: unknown, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => body, text: async () => body === undefined ? '' : JSON.stringify(body) }) as Response;
+const pedido: Pedido = {
+  id: 42, codigo: 'MAH-ABCDEF1234', cliente: 'Ana Souza', telefone: '(71) 98888-7777', email: 'ana@example.com',
+  tema: 'Flores', nomeFrase: 'Para Ana', paleta: 'azul', observacoes: '', linkReferencia: '', nomeArquivoReferencia: '', arquivoReferencia: '', dataDesejada: '2027-01-15',
+  itens: [{ produtoId: 2, nome: 'Caneca', quantidade: 2, preco: 45.9, prazo: '7 a 12 dias úteis' }], valor: 91.8,
+  criadoEm: '2026-12-13T15:00:00Z', status: 'Novo', temArquivoReferencia: false,
+};
+const produtosApi = [
+  { id: 1, nome: 'Cartão', descricao: 'Descrição', prazo: '10 dias úteis', preco: 39.9, imagem: 'assets/cartao.png', alt: 'Cartão', arte: 'cartoes' },
+  { id: 2, nome: 'Caneca', descricao: 'Descrição', prazo: '7 a 12 dias úteis', preco: 45.9, imagem: 'assets/caneca.png', alt: 'Caneca', arte: 'caneca' },
+];
+
+describe('PedidoService conectado à API', () => {
   let service: PedidoService;
   let catalogo: CatalogoService;
+  let requisicao: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    requisicao = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/agenda/disponibilidade?')) return resposta([{ data: '2027-01-15', disponivel: true, bloqueada: false, contagemPedidos: 0, capacidadeMaxima: 3, prazoMinimo: '2026-12-30' }]);
+      if (url.includes('/agenda/bloqueios/')) return resposta(undefined);
+      if (url.endsWith('/produtos')) return resposta(produtosApi);
+      if (url.endsWith('/pedidos/rastreamento')) return resposta([{ codigo: pedido.codigo, status: pedido.status, criadoEm: pedido.criadoEm, dataDesejada: pedido.dataDesejada, valor: pedido.valor, itens: pedido.itens }]);
+      if (url.endsWith('/status')) return resposta({ ...pedido, status: JSON.parse(String(init?.body)).status });
+      if (url.endsWith('/pedidos')) return resposta(pedido, 201);
+      return resposta(pedido);
+    });
+    vi.stubGlobal('fetch', requisicao);
     TestBed.configureTestingModule({});
     service = TestBed.inject(PedidoService);
     catalogo = TestBed.inject(CatalogoService);
   });
 
-  it('deve ser criado com pedidos de exemplo', () => {
-    expect(service).toBeTruthy();
-    expect(service.pedidos().length).toBeGreaterThan(0);
-  });
-
-  it('deve adicionar produtos ao rascunho sem duplicar e calcular o total', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('inicia sem pedidos de demonstração e mantém o rascunho de itens', () => {
+    expect(service.pedidos()).toHaveLength(0);
     const caneca = catalogo.getProdutos()[1];
-    service.adicionarProduto(caneca);
-    service.adicionarProduto(caneca);
-    expect(service.itens().length).toBe(1);
+    service.adicionarProduto(caneca); service.adicionarProduto(caneca);
+    expect(service.itens()).toHaveLength(1);
     service.alterarQuantidade(0, 3);
     expect(service.total()).toBeCloseTo(45.9 * 3, 2);
   });
-
-  it('deve limitar a quantidade entre 1 e 999', () => {
+  it('limita a quantidade de itens', () => {
     service.adicionarProduto(catalogo.getProdutos()[0]);
-    service.alterarQuantidade(0, 0);
-    expect(service.itens()[0].quantidade).toBe(1);
-    service.alterarQuantidade(0, 5000);
-    expect(service.itens()[0].quantidade).toBe(999);
+    service.alterarQuantidade(0, 0); expect(service.itens()[0].quantidade).toBe(1);
+    service.alterarQuantidade(0, 5000); expect(service.itens()[0].quantidade).toBe(999);
   });
-
-  it('deve consultar pedido pelo código e telefone', () => {
-    expect(service.consultar('mah-demo0001', '71988887777')?.cliente).toBe('Ana Souza');
-    expect(service.consultar('MAH-DEMO0001', '71000000000')).toBeUndefined();
+  it('busca os pedidos pelo telefone e atualiza status pela API', async () => {
+    const encontrados = await service.consultar(pedido.telefone);
+    expect(encontrados).toHaveLength(1);
+    expect(encontrados[0].codigo).toBe(pedido.codigo);
+    expect(encontrados[0].cliente).toBe('');
+    const chamada = requisicao.mock.calls.find(([url]) => String(url).endsWith('/pedidos/rastreamento'));
+    expect(JSON.parse(String(chamada?.[1]?.body))).toEqual({ telefone: pedido.telefone });
+    const atualizado = await service.atualizarStatus(pedido.id, 'Finalizado');
+    expect(atualizado.status).toBe('Finalizado');
   });
-
-  it('deve atualizar o status de um pedido', () => {
-    service.atualizarStatus(1, 'Finalizado');
-    expect(service.pedidos().find((p) => p.id === 1)?.status).toBe('Finalizado');
+  it('consulta disponibilidade e cria o pedido por meio do backend', async () => {
+    await service.carregarDisponibilidade('2027-01-15', '2027-01-15');
+    expect(service.disponivel('2027-01-15')).toBe(true);
+    service.adicionarProduto(catalogo.getProdutos()[1]);
+    service.rascunho = { ...service.rascunho, cliente: pedido.cliente, telefone: pedido.telefone, email: pedido.email, tema: pedido.tema, nomeFrase: pedido.nomeFrase, paleta: pedido.paleta, dataDesejada: pedido.dataDesejada, nomeArquivoReferencia: 'painel.png', arquivoReferencia: 'data:image/png;base64,aGVsbG8=' };
+    const criado = await service.criarPedido();
+    expect(criado.codigo).toBe(pedido.codigo);
+    const chamada = requisicao.mock.calls.find(([url, init]) => String(url).endsWith('/pedidos') && init?.method === 'POST');
+    expect(JSON.parse(String(chamada?.[1]?.body)).itens[0]).toEqual({ produtoId: 2, quantidade: 1 });
+    expect(JSON.parse(String(chamada?.[1]?.body)).nomeArquivoReferencia).toBe('painel.png');
+    expect(JSON.parse(String(chamada?.[1]?.body)).arquivoReferencia).toBe('data:image/png;base64,aGVsbG8=');
   });
-
-  it('não deve permitir fins de semana, dias lotados ou bloqueados', () => {
-    service.adicionarProduto(catalogo.getProdutos()[3]);
-    const livre = service.proximoDiaUtil(40);
-    expect(service.disponivel(livre)).toBe(true);
-    expect(service.disponivel(service.proximoDiaUtil(25))).toBe(false); // dia lotado de exemplo
-    service.alternarBloqueio(livre);
-    expect(service.disponivel(livre)).toBe(false);
-    const sabado = new Date();
-    sabado.setDate(sabado.getDate() + ((6 - sabado.getDay() + 7) % 7 || 7) + 14);
-    expect(service.disponivel(service.chave(sabado))).toBe(false);
+  it('trata o bloqueio de data quando a API retorna 200 sem corpo', async () => {
+    expect(await service.alternarBloqueio('2027-01-15')).toBe(true);
+    expect(service.bloqueado('2027-01-15')).toBe(true);
   });
-
-  it('deve criar um pedido novo com código MAH- e status Novo', () => {
-    service.adicionarProduto(catalogo.getProdutos()[0]);
-    service.rascunho.cliente = 'Teste';
-    service.rascunho.telefone = '(71) 99999-0000';
-    const antes = service.pedidos().length;
-    const pedido = service.criarPedido();
-    expect(pedido.codigo).toMatch(/^MAH-[0-9A-F]{20}$/);
-    expect(pedido.status).toBe('Novo');
-    expect(service.pedidos().length).toBe(antes + 1);
+  it('usa calendário local para datas úteis', () => {
+    expect(service.diaUtil(new Date(2026, 11, 14))).toBe(true);
+    expect(service.diaUtil(new Date(2026, 11, 13))).toBe(false);
   });
 });

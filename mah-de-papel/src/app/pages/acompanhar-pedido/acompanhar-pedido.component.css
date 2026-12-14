@@ -2,6 +2,7 @@
 .lookup-wrap { max-width: 1440px; padding-bottom: 85px; }
 form .btn { margin: 0 10px 10px 0; }
 .lookup-panel .field-grid { margin-top: 20px; }
+.lookup-phone-field { grid-template-columns: minmax(0, 640px); }
 .demo-badge { display: inline-block; padding: 6px 10px; margin-right: 6px; background: #F8ACD2; border: 1.5px solid #3F5497; border-radius: 100px; font-size: 11px; font-weight: 700; }
 
 #lookup-result { margin-top: 28px; padding-top: 24px; border-top: 2px dashed #3F5497; }

@@ -93,13 +93,19 @@
         <div class="orders-table-scroll" role="region" aria-label="Tabela de pedidos" tabindex="0">
         <table class="orders-table">
           <thead>
-            <tr><th>Código</th><th>Cliente</th><th>Produtos</th><th>Entrega</th><th>Valor</th><th>Status</th></tr>
+            <tr><th>Código</th><th>Cliente</th><th>E-mail</th><th>Referência</th><th>Produtos</th><th>Entrega</th><th>Valor</th><th>Status</th><th>Detalhes</th></tr>
           </thead>
           <tbody>
             @for (o of pedidosFiltrados(); track o.id) {
               <tr>
                 <td>{{ o.codigo }}</td>
                 <td>{{ o.cliente }}<br /><small>{{ o.telefone }}</small></td>
+                <td>{{ o.email }}</td>
+                <td>
+                  @if (o.linkReferencia) { <a [href]="o.linkReferencia" target="_blank" rel="noopener">Abrir link</a> }
+                  @if (o.temArquivoReferencia) { <br /><small>{{ o.nomeArquivoReferencia }}</small> }
+                  @if (!o.linkReferencia && !o.temArquivoReferencia) { — }
+                </td>
                 <td>{{ resumo(o) }}</td>
                 <td>{{ dia(o.dataDesejada) | date: 'dd/MM/yyyy' }}</td>
                 <td>{{ o.valor | currency: 'BRL' }}</td>
@@ -109,9 +115,26 @@
                     @for (s of statusLista; track s) { <option [value]="s" [selected]="s === o.status">{{ s }}</option> }
                   </select>
                 </td>
+                <td><button type="button" class="details-button" (click)="alternarDetalhes(o)">{{ detalhesAbertos()[o.id] ? 'Fechar' : 'Ver' }}</button></td>
               </tr>
+              @if (detalhesAbertos()[o.id]) {
+                <tr class="order-details-row"><td colspan="9">
+                  <strong>Detalhes de {{ o.codigo }}</strong>
+                  <p>E-mail: {{ o.email }} · Telefone: {{ o.telefone }}</p>
+                  <p>Tema: {{ o.tema }} · Nome/frase: {{ o.nomeFrase }} · Paleta: {{ o.paleta }}</p>
+                  @if (o.observacoes) { <p>Observações: {{ o.observacoes }}</p> }
+                  @if (o.linkReferencia) { <p><a [href]="o.linkReferencia" target="_blank" rel="noopener">Abrir link de referência</a></p> }
+                  @if (o.temArquivoReferencia) {
+                    @if (carregandoReferencia()[o.id]) { <p>Carregando referência…</p> }
+                    @if (referencias()[o.id]; as ref) {
+                      @if (ref.conteudo.startsWith('data:image/')) { <a [href]="ref.conteudo" target="_blank" rel="noopener"><img class="order-reference-preview" [src]="ref.conteudo" [alt]="ref.nomeArquivo" /></a> }
+                      @else { <a [href]="ref.conteudo" [download]="ref.nomeArquivo" target="_blank" rel="noopener">Abrir {{ ref.nomeArquivo }}</a> }
+                    }
+                  }
+                </td></tr>
+              }
             } @empty {
-              <tr><td colspan="6" class="empty">Nenhum pedido com esse status.</td></tr>
+              <tr><td colspan="9" class="empty">Nenhum pedido com esse status.</td></tr>
             }
           </tbody>
         </table>
@@ -127,6 +150,8 @@
               </div>
               <dl>
                 <div><dt>Cliente</dt><dd>{{ o.cliente }}</dd></div>
+                <div><dt>E-mail</dt><dd>{{ o.email }}</dd></div>
+                <div><dt>Referência</dt><dd>{{ o.linkReferencia || (o.temArquivoReferencia ? 'Anexo incluído' : 'Não informada') }} @if (o.linkReferencia && o.temArquivoReferencia) { · Anexo incluído }</dd></div>
                 <div><dt>Entrega</dt><dd>{{ dia(o.dataDesejada) | date: 'dd/MM/yyyy' }}</dd></div>
                 <div><dt>Produtos</dt><dd>{{ resumo(o) }}</dd></div>
                 <div><dt>Valor</dt><dd>{{ o.valor | currency: 'BRL' }}</dd></div>
@@ -134,6 +159,21 @@
               <select class="status-select" [attr.aria-label]="'Alterar status de ' + o.codigo" (change)="aoMudarStatus(o, $event)">
                 @for (s of statusLista; track s) { <option [value]="s" [selected]="s === o.status">{{ s }}</option> }
               </select>
+              <button type="button" class="details-button" (click)="alternarDetalhes(o)">{{ detalhesAbertos()[o.id] ? 'Fechar detalhes' : 'Ver detalhes' }}</button>
+              @if (detalhesAbertos()[o.id]) {
+                <div class="order-details">
+                  <p>Tema: {{ o.tema }} · Nome/frase: {{ o.nomeFrase }} · Paleta: {{ o.paleta }}</p>
+                  @if (o.observacoes) { <p>Observações: {{ o.observacoes }}</p> }
+                  @if (o.linkReferencia) { <p><a [href]="o.linkReferencia" target="_blank" rel="noopener">Abrir link de referência</a></p> }
+                  @if (o.temArquivoReferencia) {
+                    @if (carregandoReferencia()[o.id]) { <p>Carregando referência…</p> }
+                    @if (referencias()[o.id]; as ref) {
+                      @if (ref.conteudo.startsWith('data:image/')) { <a [href]="ref.conteudo" target="_blank" rel="noopener"><img class="order-reference-preview" [src]="ref.conteudo" [alt]="ref.nomeArquivo" /></a> }
+                      @else { <a [href]="ref.conteudo" [download]="ref.nomeArquivo" target="_blank" rel="noopener">Abrir {{ ref.nomeArquivo }}</a> }
+                    }
+                  }
+                </div>
+              }
             </article>
           } @empty {
             <p class="empty">Nenhum pedido com esse status.</p>

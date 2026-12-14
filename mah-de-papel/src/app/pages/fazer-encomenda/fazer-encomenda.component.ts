@@ -36,6 +36,7 @@ export class FazerEncomendaComponent {
   readonly erros = signal<Record<string, string>>({});
   readonly mensagemEnvio = signal('');
   readonly nomeArquivo = signal('');
+  readonly arquivoLendo = signal(false);
   readonly confirmado = signal<Pedido | null>(null);
 
   readonly mes = signal(this.inicioDoMes(new Date()));
@@ -73,14 +74,16 @@ export class FazerEncomendaComponent {
     this.enviar();
   }
 
-  private enviar(): void {
-    if (!this.pedidos.disponivel(this.pedidos.rascunho.dataDesejada)) {
-      this.mensagemEnvio.set('A data escolhida não está mais disponível. Volte ao calendário e escolha outro dia útil.');
-      return;
-    }
-    this.confirmado.set(this.pedidos.criarPedido());
-    this.pedidos.limparRascunho();
-    this.mensagemEnvio.set('');
+  private async enviar(): Promise<void> {
+    const data = this.pedidos.rascunho.dataDesejada;
+    try {
+      await this.pedidos.carregarDisponibilidade(data, data);
+      if (!this.pedidos.disponivel(data)) {
+        this.mensagemEnvio.set('A data escolhida não está mais disponível. Volte ao calendário e escolha outro dia útil.'); return;
+      }
+      this.confirmado.set(await this.pedidos.criarPedido());
+      this.pedidos.limparRascunho(); this.nomeArquivo.set(''); this.mensagemEnvio.set('');
+    } catch (erro) { this.mensagemEnvio.set(erro instanceof Error ? erro.message : 'Não foi possível enviar o pedido. Tente novamente.'); }
   }
 
   novaEncomenda(): void {
@@ -111,6 +114,10 @@ export class FazerEncomendaComponent {
         exigir('paleta', r.paleta, 'Descreva as cores desejadas.');
         break;
       case 2:
+        if (this.arquivoLendo()) {
+          this.definirErro('arquivoReferencia', 'Aguarde o carregamento do arquivo.');
+          ok = false;
+        }
         if (r.linkReferencia.trim()) {
           try {
             const url = new URL(r.linkReferencia.trim());
@@ -148,8 +155,28 @@ export class FazerEncomendaComponent {
 
   // --------------------------------------------------------------- referência
   escolherArquivo(evento: Event): void {
-    const arquivo = (evento.target as HTMLInputElement).files?.[0];
-    this.nomeArquivo.set(arquivo ? arquivo.name : '');
+    const input = evento.target as HTMLInputElement;
+    const arquivo = input.files?.[0];
+    if (!arquivo) return;
+    const tiposPermitidos = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf'];
+    if (!tiposPermitidos.includes(arquivo.type) || arquivo.size > 3 * 1024 * 1024) {
+      this.erros.update((e) => ({ ...e, arquivoReferencia: 'Escolha uma imagem ou PDF de até 3 MB.' }));
+      input.value = '';
+      return;
+    }
+    this.arquivoLendo.set(true);
+    this.pedidos.rascunho.nomeArquivoReferencia = '';
+    this.pedidos.rascunho.arquivoReferencia = '';
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      this.pedidos.rascunho.nomeArquivoReferencia = arquivo.name;
+      this.pedidos.rascunho.arquivoReferencia = String(leitor.result);
+      this.nomeArquivo.set(arquivo.name);
+      this.arquivoLendo.set(false);
+      this.erros.update((e) => ({ ...e, arquivoReferencia: '' }));
+    };
+    leitor.onerror = () => { this.arquivoLendo.set(false); this.erros.update((e) => ({ ...e, arquivoReferencia: 'Não foi possível ler o arquivo selecionado.' })); };
+    leitor.readAsDataURL(arquivo);
   }
 
   // ----------------------------------------------------------------- calendário
@@ -158,6 +185,7 @@ export class FazerEncomendaComponent {
   private ajustarMes(): void {
     const primeiro = this.inicioDoMes(this.pedidos.prazoMinimo());
     if (this.mes() < primeiro) this.mes.set(primeiro);
+    void this.carregarDisponibilidadeMes();
   }
 
   readonly tituloMes = computed(() =>
@@ -171,6 +199,15 @@ export class FazerEncomendaComponent {
   mudarMes(passo: number): void {
     const m = this.mes();
     this.mes.set(new Date(m.getFullYear(), m.getMonth() + passo, 1));
+    void this.carregarDisponibilidadeMes();
+  }
+
+  private async carregarDisponibilidadeMes(): Promise<void> {
+    const m = this.mes();
+    const inicio = this.pedidos.chave(new Date(m.getFullYear(), m.getMonth(), 1));
+    const fim = this.pedidos.chave(new Date(m.getFullYear(), m.getMonth() + 1, 0));
+    try { await this.pedidos.carregarDisponibilidade(inicio, fim); }
+    catch (erro) { this.mensagemEnvio.set(erro instanceof Error ? erro.message : 'Não foi possível carregar a disponibilidade.'); }
   }
 
   /** Quantidade de células vazias antes do dia 1 (semana começa na segunda). */
@@ -208,7 +245,7 @@ export class FazerEncomendaComponent {
       { rotulo: 'Nome ou frase', valor: r.nomeFrase, etapa: 1 },
       { rotulo: 'Paleta', valor: r.paleta, etapa: 1 },
       { rotulo: 'Observações', valor: r.observacoes || 'Não informado', etapa: 1 },
-      { rotulo: 'Referência', valor: r.linkReferencia || 'Não informada', etapa: 2 },
+      { rotulo: 'Referência', valor: this.resumoReferencia(), etapa: 2 },
       { rotulo: 'Data desejada', valor: data ? data.toLocaleDateString('pt-BR') : '', etapa: 3 },
       { rotulo: 'Seu nome', valor: r.cliente, etapa: 4 },
       { rotulo: 'Telefone informado', valor: r.telefone, etapa: 4 },
@@ -216,7 +253,15 @@ export class FazerEncomendaComponent {
     ];
   }
 
+  private resumoReferencia(): string {
+    const referencias = [this.pedidos.rascunho.linkReferencia.trim()];
+    if (this.pedidos.rascunho.arquivoReferencia) referencias.push(`Anexo incluído: ${this.pedidos.rascunho.nomeArquivoReferencia}`);
+    return referencias.filter(Boolean).join(' · ') || 'Não informada';
+  }
+
   dataSelecionada(): Date | null {
     return this.pedidos.lerDia(this.pedidos.rascunho.dataDesejada);
   }
 }
+
+

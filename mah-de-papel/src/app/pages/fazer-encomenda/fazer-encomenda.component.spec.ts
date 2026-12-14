@@ -76,4 +76,13 @@ describe('FazerEncomendaComponent', () => {
     expect(comp.etapa()).toBe(2);
     expect(comp.erros()['linkReferencia']).toBeTruthy();
   });
+
+  it('deve mostrar quando um arquivo de referência foi anexado', () => {
+    const fixture = criar();
+    const pedidos = TestBed.inject(PedidoService);
+    pedidos.rascunho.nomeArquivoReferencia = 'painel.png';
+    pedidos.rascunho.arquivoReferencia = 'data:image/png;base64,aGVsbG8=';
+    const referencia = fixture.componentInstance.linhasRevisao().find((linha) => linha.rotulo === 'Referência');
+    expect(referencia?.valor).toBe('Anexo incluído: painel.png');
+  });
 });

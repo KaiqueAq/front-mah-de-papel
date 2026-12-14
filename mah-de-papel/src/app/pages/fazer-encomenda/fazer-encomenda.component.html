@@ -96,13 +96,14 @@
                 <strong>Selecionar referência visual</strong>
                 <span class="hint">
                   @if (nomeArquivo()) {
-                    Selecionado: {{ nomeArquivo() }}. Este arquivo não será enviado; inclua um link para compartilhá-lo.
+                    Arquivo anexado ao pedido: {{ nomeArquivo() }}.
                   } @else {
-                    Prévia local: o arquivo não é enviado. Para compartilhar sua referência, inclua um link acima.
+                    A imagem ou PDF será enviado junto com o pedido (até 3 MB).
                   }
                 </span>
-                <input #referencia id="reference-file" type="file" accept="image/*,.pdf" aria-label="Selecionar arquivo de referência" (change)="escolherArquivo($event)" />
+                <input #referencia id="reference-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" aria-label="Selecionar arquivo de referência" (change)="escolherArquivo($event)" />
               </label>
+              <span class="error" role="alert">{{ erros()['arquivoReferencia'] }}</span>
             }
             @case (3) {
               <h2>Quando você precisa?</h2>

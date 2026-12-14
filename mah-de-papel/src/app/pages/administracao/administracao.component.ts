@@ -49,6 +49,9 @@ export class AdministracaoComponent {
   // ------------------------------------------------------------------ pedidos
   readonly filtroStatus = signal<'Todos' | StatusPedido>('Todos');
   readonly mensagemPedido = signal('');
+  readonly detalhesAbertos = signal<Record<number, boolean>>({});
+  readonly referencias = signal<Record<number, { nomeArquivo: string; conteudo: string }>>({});
+  readonly carregandoReferencia = signal<Record<number, boolean>>({});
 
   readonly pedidos = this.pedidosService.pedidos;
   readonly pedidosFiltrados = computed(() =>
@@ -77,13 +80,32 @@ export class AdministracaoComponent {
     return [...mapa.values()];
   });
 
-  mudarStatus(pedido: Pedido, status: StatusPedido): void {
-    this.pedidosService.atualizarStatus(pedido.id, status);
-    this.mensagemPedido.set(`Status de ${pedido.codigo} atualizado para "${status}".`);
+  async mudarStatus(pedido: Pedido, status: StatusPedido): Promise<void> {
+    this.mensagemPedido.set('');
+    try {
+      const atualizado = await this.pedidosService.atualizarStatus(pedido.id, status);
+      this.mensagemPedido.set(`Status de ${atualizado.codigo} atualizado para "${status}".`);
+    } catch (erro) { this.mensagemPedido.set(erro instanceof Error ? erro.message : 'Não foi possível atualizar o status.'); }
   }
 
   aoMudarStatus(pedido: Pedido, evento: Event): void {
     this.mudarStatus(pedido, (evento.target as HTMLSelectElement).value as StatusPedido);
+  }
+
+  async alternarDetalhes(pedido: Pedido): Promise<void> {
+    const abrir = !this.detalhesAbertos()[pedido.id];
+    this.detalhesAbertos.update((atual) => ({ ...atual, [pedido.id]: abrir }));
+    if (abrir && pedido.temArquivoReferencia && !this.referencias()[pedido.id]) {
+      this.carregandoReferencia.update((atual) => ({ ...atual, [pedido.id]: true }));
+      try {
+        const referencia = await this.pedidosService.buscarReferencia(pedido.codigo);
+        this.referencias.update((atual) => ({ ...atual, [pedido.id]: referencia }));
+      } catch (erro) {
+        this.mensagemPedido.set(erro instanceof Error ? erro.message : 'Não foi possível carregar a referência.');
+      } finally {
+        this.carregandoReferencia.update((atual) => ({ ...atual, [pedido.id]: false }));
+      }
+    }
   }
 
   resumo(p: Pedido): string { return this.pedidosService.resumoItens(p); }
@@ -98,6 +120,23 @@ export class AdministracaoComponent {
     new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(this.mesAdmin()),
   );
 
+  constructor() { void this.carregarDadosAdmin(); }
+
+  private async carregarDadosAdmin(): Promise<void> {
+    try { await this.pedidosService.carregarPedidos(); }
+    catch (erro) { this.mensagemPedido.set(erro instanceof Error ? erro.message : 'Não foi possível carregar os pedidos.'); }
+    await this.carregarAgendaAdmin();
+  }
+
+  private async carregarAgendaAdmin(): Promise<void> {
+    const mes = this.mesAdmin();
+    const inicio = this.pedidosService.chave(new Date(mes.getFullYear(), mes.getMonth(), 1));
+    const fim = this.pedidosService.chave(new Date(mes.getFullYear(), mes.getMonth() + 1, 0));
+    try {
+      await Promise.all([this.pedidosService.carregarBloqueios(inicio, fim), this.pedidosService.carregarDisponibilidade(inicio, fim)]);
+    } catch (erro) { this.mensagemCalendario.set(erro instanceof Error ? erro.message : 'Não foi possível carregar a agenda.'); }
+  }
+
   mesAnteriorBloqueado(): boolean {
     const hoje = new Date();
     return this.mesAdmin() <= new Date(hoje.getFullYear(), hoje.getMonth(), 1);
@@ -107,6 +146,7 @@ export class AdministracaoComponent {
     const m = this.mesAdmin();
     this.mesAdmin.set(new Date(m.getFullYear(), m.getMonth() + passo, 1));
     this.diaSelecionado.set('');
+    void this.carregarAgendaAdmin();
   }
 
   deslocamento(): number[] { return Array.from({ length: (this.mesAdmin().getDay() + 6) % 7 }); }
@@ -137,11 +177,14 @@ export class AdministracaoComponent {
   contagem(chave: string): number { return this.pedidosService.contagemDia(chave); }
   estaBloqueado(chave: string): boolean { return this.pedidosService.bloqueado(chave); }
 
-  alternarBloqueio(): void {
+  async alternarBloqueio(): Promise<void> {
     const chave = this.diaSelecionado();
     if (!chave) return;
-    const agoraBloqueado = this.pedidosService.alternarBloqueio(chave);
-    this.mensagemCalendario.set(agoraBloqueado ? 'Data bloqueada para novas encomendas.' : 'Data liberada para novas encomendas.');
+    try {
+      const agoraBloqueado = await this.pedidosService.alternarBloqueio(chave);
+      this.mensagemCalendario.set(agoraBloqueado ? 'Data bloqueada para novas encomendas.' : 'Data liberada para novas encomendas.');
+      await this.pedidosService.carregarDisponibilidade(chave, chave);
+    } catch (erro) { this.mensagemCalendario.set(erro instanceof Error ? erro.message : 'Não foi possível alterar o bloqueio.'); }
   }
 
   // --------------------------------------------------------------- produtos
@@ -271,32 +314,32 @@ export class AdministracaoComponent {
       return;
     }
     const existente = id !== null ? this.catalogo.getProdutoPorId(id) : undefined;
-    this.catalogo.salvarProduto({
-      id: id ?? undefined,
-      nome: f.nome.trim(),
-      preco: Number(f.preco),
-      prazo: f.prazo.trim(),
-      descricao: f.descricao.trim(),
-      imagem: f.imagem,
-      alt: f.alt.trim(),
-      arte: existente?.arte ?? ARTES[this.catalogo.getProdutos().length % ARTES.length],
-    });
-    this.mensagemProduto.set('');
-    this.mensagemImagem.set('');
-    this.formAberto.set(false);
-    this.editandoId.set(null);
-    this.imagemOriginal.set('');
-    this.mensagemExclusao.set(`${f.nome.trim()} foi salvo na galeria nesta prévia.`);
+    void this.salvarProdutoNoServidor(f, id, existente);
+  }
+
+  private async salvarProdutoNoServidor(f: FormProduto, id: number | null, existente: Produto | undefined): Promise<void> {
+    try {
+      await this.catalogo.salvarProduto({ id: id ?? undefined, nome: f.nome.trim(), preco: Number(f.preco), prazo: f.prazo.trim(),
+        descricao: f.descricao.trim(), imagem: f.imagem, alt: f.alt.trim(), arte: existente?.arte ?? ARTES[this.catalogo.getProdutos().length % ARTES.length] });
+      this.mensagemProduto.set(''); this.mensagemImagem.set(''); this.formAberto.set(false);
+      this.editandoId.set(null); this.imagemOriginal.set(''); this.mensagemExclusao.set(`${f.nome.trim()} foi salvo no catálogo.`);
+    } catch (erro) { this.mensagemProduto.set(erro instanceof Error ? erro.message : 'Não foi possível salvar o produto.'); }
   }
 
   pedirExclusao(id: number): void { this.confirmandoExclusao.set(id); this.mensagemExclusao.set(''); }
   cancelarExclusao(): void { this.confirmandoExclusao.set(null); }
 
-  excluirProduto(p: Produto): void {
-    this.catalogo.removerProduto(p.id);
-    this.pedidosService.removerProdutoPorId(p.id);
-    if (this.editandoId() === p.id) this.cancelarForm();
-    this.confirmandoExclusao.set(null);
-    this.mensagemExclusao.set(`${p.nome} foi excluído da galeria nesta prévia.`);
+  async excluirProduto(p: Produto): Promise<void> {
+    try {
+      await this.catalogo.removerProduto(p.id); this.pedidosService.removerProdutoPorId(p.id);
+      if (this.editandoId() === p.id) this.cancelarForm();
+      this.confirmandoExclusao.set(null); this.mensagemExclusao.set(`${p.nome} foi excluído do catálogo.`);
+    } catch (erro) { this.mensagemExclusao.set(erro instanceof Error ? erro.message : 'Não foi possível excluir o produto.'); }
   }
 }
+
+
+
+
+
+

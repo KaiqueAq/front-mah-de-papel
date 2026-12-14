@@ -45,6 +45,8 @@ export interface RascunhoPedido {
   paleta: string;
   observacoes: string;
   linkReferencia: string;
+  nomeArquivoReferencia: string;
+  arquivoReferencia: string;
   /** Data no formato AAAA-MM-DD. */
   dataDesejada: string;
   cliente: string;
@@ -60,4 +62,5 @@ export interface Pedido extends RascunhoPedido {
   /** ISO 8601. */
   criadoEm: string;
   status: StatusPedido;
+  temArquivoReferencia: boolean;
 }

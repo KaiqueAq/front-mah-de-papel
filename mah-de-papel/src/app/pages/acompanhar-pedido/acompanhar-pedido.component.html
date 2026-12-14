@@ -8,26 +8,30 @@
 
     <div class="panel lookup-panel">
       <h2>Onde está minha encomenda?</h2>
-      <p class="step-description">Informe o código do pedido e o telefone usado na encomenda.</p>
+      <p class="step-description">Informe o telefone usado na encomenda.</p>
 
       <form (ngSubmit)="consultar()" novalidate>
-        <div class="field-grid">
-          <div class="field">
-            <label for="lookup-code">Código do Pedido</label>
-            <input id="lookup-code" name="codigo" [(ngModel)]="codigo" placeholder="Código recebido ao enviar" required />
-          </div>
+        <div class="field-grid lookup-phone-field">
+
           <div class="field">
             <label for="lookup-phone">Telefone</label>
             <input id="lookup-phone" name="telefone" type="tel" [(ngModel)]="telefone" placeholder="(00) 00000-0000" required />
           </div>
         </div>
         <button class="btn btn-primary" type="submit"><span aria-hidden="true">🔍</span> Consultar pedido</button>
-        <button class="btn btn-secondary" type="button" (click)="usarExemplo()">Ver pedido de exemplo</button>
         <p class="error" role="status" aria-live="polite">{{ mensagem() }}</p>
       </form>
 
-      <p class="hint"><span class="demo-badge">Demonstração</span> Exemplo: código <strong>MAH-DEMO0001</strong> · telefone <strong>(71) 98888-7777</strong>.</p>
-
+      @if (pedidos().length > 1) {
+        <div class="field order-selector">
+          <label for="lookup-order">Encomendas encontradas para este telefone</label>
+          <select id="lookup-order" [value]="pedido()?.codigo" (change)="selecionarPedido($event)">
+            @for (opcao of pedidos(); track opcao.codigo) {
+              <option [value]="opcao.codigo">{{ opcao.codigo }} · {{ opcao.criadoEm | date: 'dd/MM/yyyy' }}</option>
+            }
+          </select>
+        </div>
+      }
       @if (pedido(); as p) {
         <div id="lookup-result">
           <div class="tracking-meta">
